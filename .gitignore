@@ -1,0 +1,22 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Images and video: large and can be re-recorded
+captures/
+*.h264
+*.mp4
+*.mjpeg
+*.npy
+*.npz
+
+# Secrets – never commit tokens
+.env
+*.token

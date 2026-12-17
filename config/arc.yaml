@@ -1,0 +1,13 @@
+pivot:
+- 601.5
+- 338.4
+wheel_radius: 580.2
+radii_frac:
+- 0.4
+- 0.5
+- 0.6
+- 0.7
+- 0.8
+max_angle: 80.0
+white_s_max: 80
+white_v_min: 100
