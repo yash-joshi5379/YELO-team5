@@ -41,10 +41,10 @@ tunnel's reference speed. The calibration curve and the hue map are then built f
 8. Steps, steering by the logger's **Pa**. Hold each **15 s after the reading settles**
    (the first two, the low ones, **25 s**: they are noisy and the most important):
 
-   | Order | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-   |---|---|---|---|---|---|---|---|---|---|---|
-   | Target Pa | **2** | **4** | 7 | 11 | 16 | 24 | 36 | 50 | 65 | 80 |
-   | ~ m/s | 1.8 | 2.6 | 3.4 | 4.3 | 5.2 | 6.3 | 7.7 | 9.1 | 10.4 | 11.5 |
+   | Order | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+   |---|---|---|---|---|---|---|---|---|---|
+   | Target Pa | **2** | **4** | 7 | 11 | 16 | 24 | 36 | 50 | 65 |
+   | ~ m/s | 1.8 | 2.6 | 3.4 | 4.3 | 5.2 | 6.3 | 7.7 | 9.1 | 10.4 |
 
    Then **down**, 15 s each: **58 -> 30 -> 13 -> 5 Pa -> 0**, hold 0 for 20 s.
    Within ~1 Pa of the target is fine (the exact value doesn't matter, the logger records it).
