@@ -278,7 +278,8 @@ def main():
     for t in threads:
         t.start()
     httpd = Server(("", args.port), make_handler(st))
-    print(f"Open http://localhost:{args.port} in a browser on the Pi (Pi Connect screen sharing). Ctrl+C to stop.")
+    print(f"Open http://localhost:{args.port} in a browser on the laptop (VS Code Remote-SSH forwards the port; "
+          f"with plain ssh, connect with -L {args.port}:localhost:{args.port}). Ctrl+C to stop.")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

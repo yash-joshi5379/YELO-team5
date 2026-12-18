@@ -33,8 +33,10 @@ Why we chose the lowest resolution:
 - **Processing.** 4K has about 6 times more pixels per frame for the Pi to process, so the real
   frame rate would be below the 19.6 fps the sensor allows.
 - **Resolution isn't what limits accuracy.** At 1332×990 the measured angle is steady to about
-  ±0.1° at a fixed wind speed. Most of the remaining error against the tunnel comes from the tunnel's
-  own reference reading (it varies by ±0.6 m/s with the fan off), not from the camera.
+  ±0.1° at a fixed wind speed. In the assessed runs most of the remaining error came from low speeds
+  (2-4 m/s), where the pendulum barely moves and the tunnel's pressure-based reference is least reliable
+  (with the fan off it reads 0.3-2.4 m/s instead of 0), and from a steady low bias of about 0.25-0.3 m/s,
+  not from the camera's resolution.
 
 ---
 
@@ -75,7 +77,7 @@ ssh-copy-id comp0219@<pi-address>
 ```bash
 git clone <repo-url> ~/YELO-team5
 cd ~/YELO-team5
-./setup_pi.sh
+bash setup_pi.sh
 ```
 `setup_pi.sh` installs the camera library, OpenCV and numpy from apt, creates `.venv` with access
 to them, and installs the pinned pip packages listed at the top of the script.

@@ -20,8 +20,9 @@ A curve fitted to one mounting scored MSE ~0.34 on the other; the average of the
 
 Each session's curve is built from its own steps (pchip, physics-shaped low end) in deflection
 from that session's no-wind angle; the curves are averaged with equal weight, at each deflection over
-the sessions whose steps reach it. Leave-one-session-out (each predicted from the others' average)
-scored MSE 0.249 / 0.273 / 0.307 for the three sessions: the honest estimate for a new mounting. The uncertainty
+the sessions whose steps reach it. An earlier leave-one-session-out test, over three sessions (each
+predicted from the others' average; the third session is not in this repo), scored MSE 0.249 / 0.273 /
+0.307: the honest estimate for a new mounting. The calibration in use averages the two sessions above. The uncertainty
 (1 std) is the RMS error of the averaged curve over every ground-truth reading of all sessions
 (each replayed exactly as the logger scored it, using the Pi/laptop clock offset measured from
 the values sent vs received), binned by the speed we output, so it includes the mounting-to-mounting
@@ -29,7 +30,6 @@ difference. Writes calibration/calibration.json (old one backed up).
 """
 import argparse
 import csv
-import json
 import shutil
 from datetime import datetime
 from pathlib import Path
