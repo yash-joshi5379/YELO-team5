@@ -48,26 +48,26 @@ tunnel's reference speed. The calibration curve and the hue map are then built f
 
    Then **down**, 15 s each: **58 -> 30 -> 13 -> 5 Pa -> 0**, hold 0 for 20 s.
    Within ~1 Pa of the target is fine (the exact value doesn't matter, the logger records it).
-   Don't go above 80 Pa / dial 60. Stay out of the camera view.
+   Don't go above 60 Pa on the tunnel's dial. Stay out of the camera view.
    Running late: skip 65 and 13 (never skip 2, 4 or the final 0).
 9. Stop, in this order: Laptop **Stop & Save**, then Pi **Ctrl+C**.
 
 ### 7:30 - 8:30  Pack up
-9. Take the rig out. Copy the logger's `_vdas.csv`, `_aligned.csv`, `_student.csv` off the laptop.
+10. Take the rig out. Copy the logger's `_vdas.csv`, `_aligned.csv`, `_student.csv` off the laptop.
 
 ## After the session (anywhere)
-10. Put the three logger files in `calibration/tunnel_runs/`.
-11. Score the calibration in use on this session, exactly as the logger pairs readings:
+11. Put the three logger files in `calibration/tunnel_runs/`.
+12. Score the calibration in use on this session, exactly as the logger pairs readings:
     ```
     python -m scripts.score calibration/tunnel_runs/team5_<date>_<time>_aligned.csv --wind logs/wind_<time>.csv
     ```
-12. Steady steps from this session (pairs each steady stretch of the pendulum with the tunnel's speed):
+13. Steady steps from this session (pairs each steady stretch of the pendulum with the tunnel's speed):
     ```
     python -m scripts.steps_from_logger calibration/tunnel_runs/team5_<date>_<time>_vdas.csv logs/arc_<time>.csv --zero-speed 0
     ```
-13. Calibration curve: average this session with the others in `combine_runs` (one `--run` line per
+14. Calibration curve: average this session with the others in `combine_runs` (one `--run` line per
     session, see its docstring). Running `tunnel_calibration` instead fits this session alone.
-14. Hue map: add the session to `SESSIONS` in `scripts/build_fusion.py`, then
+15. Hue map: add the session to `SESSIONS` in `scripts/build_fusion.py`, then
     `python -m scripts.build_fusion`.
 
 ## Calibration in use
