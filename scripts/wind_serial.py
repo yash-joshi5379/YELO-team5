@@ -121,10 +121,6 @@ def main():
                     help="re-measure the no-wind angle over SECONDS at start-up, fan OFF (default 3)")
     ap.add_argument("--no-zero", dest="zero", action="store_const", const=0.0,
                     help="don't re-zero: use the no-wind angle saved in the calibration")
-    ap.add_argument("--min-speed", type=float, default=0.0,
-                    help="never send less than this (m/s). The demo is scored only while the tunnel reads 2-10 m/s, "
-                         "and with the fan off the tunnel itself drifts between 0 and ~2.4 m/s, so --min-speed 2 "
-                         "can only bring the output closer to every scored reading (default 0: off)")
     ap.add_argument("--zero-max", type=float, default=8.0,
                     help="ignore a re-zero that moves the no-wind angle more than this many degrees (default 8: re-mounting the rig shifts it by up to ~5)")
     args = ap.parse_args()
@@ -195,8 +191,6 @@ def main():
             raise
     print(f"Sending {args.rate:g} values/s to {args.port if ser else '(nowhere)'} as {fmt!r}. Ctrl+C to stop.")
 
-    if args.min_speed > 0:
-        print(f"Minimum output {args.min_speed:g} m/s (the demo scores only 2-10 m/s)")
     period = 1.0 / args.rate
     start = time.perf_counter()
     nxt = start
@@ -212,7 +206,6 @@ def main():
                 v = filt.value
                 ang = filt.last_angle
             v = 0.0 if v is None else v
-            v = max(v, args.min_speed)
             sd = model.std(v)
             line = fmt.format(v, sd)
             if ser is not None:

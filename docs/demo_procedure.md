@@ -4,7 +4,6 @@
 on the examiner's laptop. It reads our speeds through the USB-serial cable, so eduroam doesn't matter.
 
 Only readings while the tunnel shows 2-10 m/s are scored (with the fan off it drifts between 0 and ~2.4 m/s).
-`--min-speed 2` keeps the output at 2.0 m/s or more, which can only bring it closer to every scored reading.
 Both runs use the same command and `calibration/calibration.json`: the average of the two runs that worked
 best (12-16 16:44 and 12-17 09:22), with the Kalman filter time constant 0.2 s.
 
@@ -52,10 +51,9 @@ best (12-16 16:44 and 12-17 09:22), with the Kalman filter time constant 0.2 s.
 ### Run 1
 9. Fan OFF, pendulum still (it re-zeroes in its first 3 s). Pi:
    ```
-   python -m scripts.wind_serial --port /dev/ttyAMA0 --log --min-speed 2
+   python -m scripts.wind_serial --port /dev/ttyAMA0 --log
    ```
-   Wait for **`No-wind angle ...`**, then `Sending 200 values/s`. At rest it shows **`speed 2.000`**
-   (because of `--min-speed 2`): that's correct.
+   Wait for **`No-wind angle ...`**, then `Sending 200 values/s`.
 10. Examiner: in the Logger, pick our COM port and **Start Logging** ("Your sensor" ~199 Hz), zero the
     tunnel, then run the protocol. The fan stays off until `Sending 200 values/s` has appeared.
 11. Stop, in this order: Logger **Stop & Save**, then Pi **Ctrl+C**.
@@ -63,7 +61,7 @@ best (12-16 16:44 and 12-17 09:22), with the Kalman filter time constant 0.2 s.
 ### Run 2 (repeat steps 9-11 only)
 12. Fan OFF, pendulum completely still. Pi:
     ```
-    python -m scripts.wind_serial --port /dev/ttyAMA0 --log --min-speed 2
+    python -m scripts.wind_serial --port /dev/ttyAMA0 --log
     ```
     Wait for `No-wind angle ...` and `Sending 200 values/s`.
 13. Examiner: **Start Logging**, zero the tunnel, run the protocol.
