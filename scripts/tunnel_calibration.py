@@ -32,7 +32,7 @@ import numpy as np
 
 from scripts.steps_from_logger import find_offset, read_arc, read_vdas
 from windcam.calibration import CAL_DIR, MODEL_PATH, build, load_model, save_model
-from windcam.kalman import KalmanSpeedFilter
+from windcam.kalman import replay
 
 TAUS = [0.0, 0.05, 0.1, 0.2, 0.5]
 
@@ -46,14 +46,10 @@ def run(module, args):
                          if module.endswith("steps_from_logger") else f"{module} failed (exit {r.returncode})")
 
 
-def filtered_at(model, tau, ta, ang, t_query):
-    """Speed wind_serial would be sending at each t_query (Pi clock)."""
-    f = KalmanSpeedFilter(model, tau_s=tau)
-    vals = np.full(len(ta), np.nan)
-    for i, (t, a) in enumerate(zip(ta, ang)):
-        v = f.update(t, None if not np.isfinite(a) else float(a))
-        if v is not None:
-            vals[i] = v
+def filtered_at(model, tau, ta, ang, hue, t_query):
+    """Speed wind_serial would be sending at each t_query (Pi clock): tilt + hue through the Kalman
+    filter, after the same 3 s fan-off re-zero it does at start-up."""
+    vals = replay(model, tau, ta, ang, hue)
     idx = np.searchsorted(ta, t_query, side="right") - 1
     out = np.where(idx >= 0, vals[np.clip(idx, 0, None)], np.nan)
     return np.where(np.isnan(out), 0.0, out)        # wind_serial sends 0 before the first detection
@@ -122,9 +118,9 @@ def main():
     print("\n" + "=" * 70 + "\nCHECK: new calibration against the whole run (as the marking scores it)\n" + "=" * 70)
     model = load_model()
     tv, gt, _ = read_vdas(args.vdas)
-    ta, ang, _, _ = read_arc(arc)
+    ta, ang, hue, _ = read_arc(arc)
     order = np.argsort(ta)
-    ta, ang = ta[order], ang[order]
+    ta, ang, hue = ta[order], ang[order], hue[order]
     if args.offset is None:
         off, _ = find_offset(tv, gt, ta, ang, 5.0)
     else:
@@ -137,7 +133,7 @@ def main():
     print("\nWhole-run MSE by Kalman filter time constant (lower is better):")
     res = {}
     for tau in TAUS:
-        e = filtered_at(model, tau, ta, ang, tq) - g
+        e = filtered_at(model, tau, ta, ang, hue, tq) - g
         res[tau] = float(np.mean(e ** 2))
         print(f"  tau {tau:4.2f} s   MSE {res[tau]:.3f}" + ("   <- saved" if abs(tau - args.tau) < 1e-9 else ""))
     best = min(res, key=res.get)
@@ -145,7 +141,7 @@ def main():
         print(f"  (tau {best:g} scored clearly better on this run; rerun with --tau {best:g} to use it)")
 
     if old is not None:
-        e_old = filtered_at(old, args.tau, ta, ang, tq) - g
+        e_old = filtered_at(old, args.tau, ta, ang, hue, tq) - g
         print(f"\nPrevious calibration on the same run: MSE {np.mean(e_old ** 2):.3f}"
               f"   (only comparable if the camera/pendulum didn't move between runs)")
 

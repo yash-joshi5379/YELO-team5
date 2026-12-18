@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from windcam.calibration import CAL_DIR, MODEL_PATH, fit_steps, build, save_model  # noqa: E402
-from windcam.kalman import KalmanSpeedFilter  # noqa: E402
+from windcam.kalman import KalmanSpeedFilter, rezero_from_log  # noqa: E402
 
 TAUS = [0.0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
 
@@ -47,8 +47,19 @@ def read_raw(steps_path):
     by_step = {}
     for r in csv.DictReader(open(raw)):
         by_step.setdefault((str(steps_path), int(r["step"])), []).append(
-            (float(r["t_unix"]), float(r["angle_deg"]) if r["angle_deg"] else None, float(r["speed_ms"])))
+            (float(r["t_unix"]), float(r["angle_deg"]) if r["angle_deg"] else None,
+             float(r["hue_deg"]) if r.get("hue_deg") else None, float(r["speed_ms"])))
     return by_step
+
+
+def zero_frames(raws):
+    """Per steps file: (t, angle, hue) of its slowest step (fan off), for the filter's start-up re-zero."""
+    out = {}
+    for f in {k[0] for k in raws}:
+        slowest = min((k for k in raws if k[0] == f), key=lambda k: raws[k][0][3])
+        fr = sorted(raws[slowest])
+        out[f] = tuple(np.array([np.nan if x[i] is None else x[i] for x in fr], float) for i in range(3))
+    return out
 
 
 def main():
@@ -95,7 +106,8 @@ def main():
     for p in paths:
         raws.update(read_raw(p))
     keep = {(str(r["_file"]), int(r["step"])) for r in rows}
-    series = [v for k, v in raws.items() if k in keep]
+    series = [(k[0], v) for k, v in raws.items() if k in keep]
+    zeros = zero_frames(raws)
     rec_tau = args.tau
     info = {"sources": [str(p) for p in paths], "n_steps": len(rows), "loo": rep["loo"], "fit_rmse": rep["fit_rmse"],
             "speed_range": [float(speed.min()), float(speed.max())],
@@ -105,12 +117,13 @@ def main():
         res = {}
         for tau in TAUS:
             err = []
-            for frames in series:
+            for src, frames in series:
                 f = KalmanSpeedFilter(model, tau_s=tau)
+                rezero_from_log(f, *zeros[src])                  # as wind_serial does at start-up, fan off
                 t0 = frames[0][0]
                 warmup = min(3 * tau, 0.5 * (frames[-1][0] - t0))   # the filter starts from one noisy frame
-                for t, a, s in frames:
-                    v = f.update(t, a)
+                for t, a, h, s in frames:
+                    v = f.update(t, a, h)
                     if v is not None and t - t0 >= warmup:
                         err.append(v - s)
             res[tau] = float(np.sqrt(np.mean(np.square(err))))

@@ -38,7 +38,7 @@ import numpy as np
 
 from scripts.steps_from_logger import read_arc, read_vdas
 from windcam.calibration import CAL_DIR, MODEL_PATH, SpeedModel, build, save_model
-from windcam.kalman import KalmanSpeedFilter
+from windcam.kalman import replay as replay_frames
 
 TAU = 0.2   # Kalman filter time constant saved in the calibration: best on the demo protocol (0.1 s: MSE +0.01-0.02)
 SPEED_BINS = [0, 1, 3, 5, 7, 9, 11, 20]
@@ -57,12 +57,10 @@ def clock_offset(student_csv, wind_csv):
     return float(best[1])
 
 
-def replay(model, ta, ang, tq):
-    f = KalmanSpeedFilter(model, tau_s=TAU)
-    v = np.full(len(ta), np.nan)
-    for i, (t, a) in enumerate(zip(ta, ang)):
-        x = f.update(t, None if not np.isfinite(a) else float(a))
-        v[i] = np.nan if x is None else x
+def replay(model, ta, ang, hue, tq):
+    """Speed wind_serial would have been sending at each tq: tilt + hue through the Kalman filter,
+    after the same 3 s fan-off re-zero it does at start-up."""
+    v = replay_frames(model, TAU, ta, ang, hue)
     idx = np.searchsorted(ta, tq, side="right") - 1
     return np.nan_to_num(np.where(idx >= 0, v[np.clip(idx, 0, None)], np.nan))   # 0 before the first detection
 
@@ -82,10 +80,11 @@ def main():
         rest = float(ang_steps[spd == 0].mean())
         curve = build("pchip", 0.0, 1, ang_steps - rest, spd)
         tv, gt, _ = read_vdas(Path(prefix + "_vdas.csv"))
-        ta, ang, _, _ = read_arc(Path(f"logs/arc_{stamp}.csv"))
+        ta, ang, hue, _ = read_arc(Path(f"logs/arc_{stamp}.csv"))
         o = np.argsort(ta)
         clk = clock_offset(prefix + "_student.csv", f"logs/wind_{stamp}.csv")
-        runs.append(dict(name=Path(prefix).name, rest=rest, curve=curve, tv=tv, gt=gt, ta=ta[o], ang=ang[o], clk=clk))
+        runs.append(dict(name=Path(prefix).name, rest=rest, curve=curve, tv=tv, gt=gt, ta=ta[o], ang=ang[o],
+                         hue=hue[o], clk=clk))
         print(f"{Path(prefix).name}: {len(rows)} steps, no-wind angle {rest:+.2f} deg, clock offset {clk:+.3f} s")
 
     # at each deflection, average only the sessions whose steps reach that far (a session with no fast
@@ -105,8 +104,8 @@ def main():
         tq = r["tv"] + r["clk"]
         ins = (tq >= r["ta"][0] + 5) & (tq <= r["ta"][-1])
         m = SpeedModel("pchip", r["rest"], 1, pts)
-        p = replay(m, r["ta"], r["ang"], tq[ins])
-        own = replay(SpeedModel("pchip", r["rest"], 1, r["curve"].points), r["ta"], r["ang"], tq[ins])
+        p = replay(m, r["ta"], r["ang"], r["hue"], tq[ins])
+        own = replay(SpeedModel("pchip", r["rest"], 1, r["curve"].points), r["ta"], r["ang"], r["hue"], tq[ins])
         e = p - r["gt"][ins]
         pred.append(p)
         true.append(r["gt"][ins])

@@ -146,3 +146,39 @@ class KalmanSpeedFilter:
         self.angle = self.model.rest_angle + self.model.direction * self.defl
         self.value = float(max(self.model.speed_from_deflection(self.defl).item(), 0.0))
         return self.value
+
+
+def _opt(x):
+    """A logged value as the filter takes it: None when missing (NaN)."""
+    return float(x) if x is not None and np.isfinite(x) else None
+
+
+def rezero_from_log(filt, t, angle, hue, seconds=3.0, max_spread=0.5, min_found=0.8):
+    """Replay of wind_serial's start-up re-zero on logged frames (fan off at the start of the log):
+    the first `seconds` of frames set the filter's noise levels and no-wind hue (KalmanSpeedFilter.rezero).
+    Skipped, as in wind_serial, if the pendulum was found in under min_found of the frames or its angle
+    spread is over max_spread deg. t must be sorted. Returns True if the re-zero was applied."""
+    t, a, h = (np.asarray(x, float) for x in (t, angle, hue))
+    if not len(t):
+        return False
+    k = t <= t[0] + seconds
+    a, h = a[k], h[k]
+    found = np.isfinite(a)
+    if found.mean() < min_found or np.std(a[found]) > max_spread:
+        return False
+    filt.rezero(a[found].tolist(), h[found & np.isfinite(h)].tolist())
+    return True
+
+
+def replay(model, tau, t, angle, hue, zero_from=None):
+    """Feed logged frames (tilt angle and hue) through a new filter exactly as wind_serial does live.
+    zero_from: (t, angle, hue) frames for the start-up re-zero; default the first 3 s of these frames.
+    Returns the speed after each frame (NaN before the first detection)."""
+    f = KalmanSpeedFilter(model, tau_s=tau)
+    rezero_from_log(f, *(zero_from if zero_from is not None else (t, angle, hue)))
+    out = np.full(len(t), np.nan)
+    for i, (ti, ai, hi) in enumerate(zip(t, angle, hue)):
+        v = f.update(float(ti), _opt(ai), _opt(hi))
+        if v is not None:
+            out[i] = v
+    return out
