@@ -94,4 +94,3 @@ Rebuild: `scripts.combine_runs` with the 16:44 and 09:22 `--run` lines from its 
 | Logger shows 0 Hz from your board | COM13 selected? black pin 6, white pin 8? `wind_serial` running? |
 | Speed reads 0.000 | Pendulum not found: check the angle on the status line |
 | Calibration: "No steady stretches" | Add `--min-plateau 3` or `--steady-std 0.6` |
-| Calibration looks wrong | Copy `calibration/calibration_before_<time>.json` over `calibration/calibration.json` |
