@@ -97,7 +97,7 @@ Run every script from the repo root with `-m`. Only one script can use the camer
 | `python -m scripts.steps_from_logger <vdas.csv> <arc log>` | Pairs the tunnel's speed with the pendulum's steady angle on each step of a session |
 | `python -m scripts.combine_runs --run ...` | Calibration curve: average of the sessions' curves, saved to `calibration/calibration.json` |
 | `python -m scripts.build_fusion` | Hue map for the Kalman filter's hue measurement, saved to `calibration/fusion.json` |
-| `python -m scripts.score <aligned.csv>` | MSE / RMSE of a logged run against the tunnel (2-10 m/s) |
+| `python -m scripts.score <aligned.csv>` | MSE / RMSE of a logged run against the tunnel, for 0-10 m/s and for 2-10 m/s (the scored range) |
 
 `fit_calibration` and `tunnel_calibration` fit a single session (used by the scripts above).
 

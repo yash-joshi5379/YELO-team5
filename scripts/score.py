@@ -1,4 +1,7 @@
-"""Score a run the way the marking does: MSE and RMSE of our speeds against the tunnel.
+"""Score a run: MSE and RMSE of our speeds against the tunnel, for ground truth 0-10 m/s and 2-10 m/s.
+
+The marking scores only 2-10 m/s (with the fan off the tunnel reads 0.3-2.4 m/s instead of 0, so
+readings below 2 m/s are unreliable); 0-10 m/s is printed alongside for comparison.
 
   python -m scripts.score path/to/teamX_..._aligned.csv
   python -m scripts.score path/to/..._aligned.csv --wind logs/wind_X.csv   # std from the Pi's log
@@ -36,13 +39,20 @@ def main():
     if not g:
         raise SystemExit("No rows with both ground truth and student values: was the Pi sending during logging?")
     t, g, s = map(np.array, (t, g, s))
+    keep = (g >= 0) & (g <= 10)                       # everything outside 0-10 m/s is left out of every number
+    t, g, s = t[keep], g[keep], s[keep]
+    if not len(g):
+        raise SystemExit("No rows with ground truth between 0 and 10 m/s.")
     e = s - g
-    mse = float(np.mean(e ** 2))
-    print(f"{args.aligned.name}: {len(g)} rows over {t.max() - t.min():.0f} s")
-    print(f"  MSE  {mse:.3f} (m/s)^2")
-    print(f"  RMSE {np.sqrt(mse):.3f} m/s")
-    print(f"  bias {e.mean():+.3f} m/s (positive = we read high)")
-    print(f"  ground truth {g.min():.1f} - {g.max():.1f} m/s")
+    print(f"{args.aligned.name}: {len(g)} rows with ground truth 0-10 m/s over {t.max() - t.min():.0f} s")
+    for lo in (0, 2):
+        k = g >= lo
+        if not k.any():
+            print(f"  {lo}-10 m/s: no rows")
+            continue
+        mse = float(np.mean(e[k] ** 2))
+        print(f"  {lo}-10 m/s  n {k.sum():5d}  MSE {mse:.3f} (m/s)^2  RMSE {np.sqrt(mse):.3f} m/s  "
+              f"bias {e[k].mean():+.3f} m/s (positive = we read high)")
 
     if args.wind:
         wt, wsd = [], []
@@ -60,12 +70,15 @@ def main():
         m = load_model(args.calibration)
         sd, src = np.array([m.std(v) for v in s]), args.calibration.name
     z = np.abs(e) / np.maximum(sd, 1e-6)
-    print(f"Uncertainty (std from {src}): mean {sd.mean():.2f} m/s; error within 1 std {np.mean(z < 1):.0%} "
-          f"(ideal ~68%), within 2 std {np.mean(z < 2):.0%} (ideal ~95%)")
+    scored = g >= 2
+    if scored.any():
+        print(f"Uncertainty, 2-10 m/s (std from {src}): mean {sd[scored].mean():.2f} m/s; "
+              f"error within 1 std {np.mean(z[scored] < 1):.0%} (ideal ~68%), "
+              f"within 2 std {np.mean(z[scored] < 2):.0%} (ideal ~95%)")
 
     print("\nBy speed:")
-    for lo, hi in ((0, 3), (3, 6), (6, 9), (9, 20)):
-        k = (g >= lo) & (g < hi)
+    for lo, hi in ((0, 2), (2, 4), (4, 6), (6, 8), (8, 10)):
+        k = (g >= lo) & ((g < hi) if hi < 10 else (g <= hi))
         if k.sum() > 5:
             print(f"  {lo:2d}-{hi:<2d} m/s  n {k.sum():6d}  MSE {np.mean(e[k] ** 2):6.3f}  bias {e[k].mean():+.3f}  "
                   f"mean std {sd[k].mean():.2f}")

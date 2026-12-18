@@ -35,7 +35,7 @@ The calibration file is not changed. If the reading can't be trusted - pendulum
 moving or not found, or more than --zero-max degrees from the calibration (e.g. it
 was started with the fan already on) - the saved angle is kept and it carries on.
 
-Needs calibration/calibration.json (scripts.fit_calibration) and the arc
+Needs calibration/calibration.json (scripts.combine_runs; scripts.fit_calibration for a single session) and the arc
 tracker set up (config/arc.yaml, via scripts.arc_stream).
 """
 import argparse

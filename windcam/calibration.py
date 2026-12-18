@@ -72,9 +72,10 @@ class SpeedModel:
     def std(self, speed, default=0.4):
         """Uncertainty (1 standard deviation, m/s) of a speed estimate.
 
-        From info["uncertainty"], written by scripts.tunnel_calibration: the held-out error of
-        each calibration step against the tunnel (RMSE when that step is predicted by a curve
-        fitted without it), interpolated by speed. Falls back to the overall value, then default."""
+        From info["uncertainty"], interpolated by speed. The calibration in use was written by
+        scripts.combine_runs: the RMS error of the averaged curve over every reading of all sessions,
+        binned by output speed. (scripts.tunnel_calibration, for a single session, writes the held-out
+        error of each step instead.) Falls back to the overall value, then default."""
         u = self.info.get("uncertainty") or {}
         sp, sd = u.get("speed_ms"), u.get("std_ms")
         if sp and sd and len(sp) == len(sd):

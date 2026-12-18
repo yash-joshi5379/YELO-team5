@@ -18,7 +18,8 @@ so going back is just copying it over again.
 
 Options passed through: --offset, --zero-speed, --min-plateau, --steady-std (step finding),
 --model (fit). --tau sets the Kalman filter time constant saved in the calibration (default 0.1 s; the fit
-script's own recommendation comes from steady speeds only and tends to be too slow).
+script's own recommendation comes from steady speeds only and tends to be too slow). The calibration in
+use was built by scripts.combine_runs instead, with a time constant of 0.2 s.
 """
 import argparse
 import shutil
