@@ -53,12 +53,15 @@ def read_raw(steps_path):
 
 
 def zero_frames(raws):
-    """Per steps file: (t, angle, hue) of its slowest step (fan off), for the filter's start-up re-zero."""
+    """Per steps file: (t, angle, hue) of its fan-off (0 m/s) step, for the filter's start-up re-zero.
+    A file with no 0 m/s step is left out: its filter keeps the default noise levels and no-wind hue,
+    as wind_serial does when its start-up re-zero is not accepted."""
     out = {}
     for f in {k[0] for k in raws}:
-        slowest = min((k for k in raws if k[0] == f), key=lambda k: raws[k][0][3])
-        fr = sorted(raws[slowest])
-        out[f] = tuple(np.array([np.nan if x[i] is None else x[i] for x in fr], float) for i in range(3))
+        zero = [k for k in raws if k[0] == f and raws[k][0][3] == 0.0]
+        if zero:
+            fr = sorted(raws[zero[0]])
+            out[f] = tuple(np.array([np.nan if x[i] is None else x[i] for x in fr], float) for i in range(3))
     return out
 
 
@@ -84,7 +87,8 @@ def main():
     defl = model.deflection(angle)
     print(f"{len(rows)} steps from {', '.join(map(str, paths))}")
     if not rep["has_zero_step"]:
-        print("!! no 0 m/s step: the no-wind angle is guessed from the slowest step. Record one if you can.")
+        print("!! no 0 m/s step: the no-wind angle is guessed from the slowest step, and the Kalman filter "
+              "check below runs without the start-up re-zero. Record one if you can.")
     print(f"no-wind angle {rep['rest_angle_deg']:+.3f} deg; wind swings the angle "
           f"{'positive' if rep['direction'] > 0 else 'negative'}\n")
     print(f"{'step':>4} {'speed':>8} {'angle':>9} {'+-':>6} {'deflect':>8} {'fitted':>8} {'error':>7}")
@@ -119,7 +123,8 @@ def main():
             err = []
             for src, frames in series:
                 f = KalmanSpeedFilter(model, tau_s=tau)
-                rezero_from_log(f, *zeros[src])                  # as wind_serial does at start-up, fan off
+                if src in zeros:
+                    rezero_from_log(f, *zeros[src])              # as wind_serial does at start-up, fan off
                 t0 = frames[0][0]
                 warmup = min(3 * tau, 0.5 * (frames[-1][0] - t0))   # the filter starts from one noisy frame
                 for t, a, h, s in frames:

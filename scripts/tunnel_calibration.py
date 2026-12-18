@@ -8,7 +8,8 @@ It runs, in order, the two scripts you could also run by hand (they are unchange
   2. scripts.fit_calibration    - fits the curve, writes calibration/calibration.json
 and then
   3. a check of the new calibration against the WHOLE run, as the marking would score it:
-     the Pi's angles are fed through the same real-time filter wind_serial uses, sampled at
+     the Pi's logged angles and hues are fed through the same real-time filter wind_serial uses,
+     after the same start-up re-zero, sampled at
      each ground-truth time, and the squared error is averaged (MSE). It also refits without
      each step in turn and predicts that step (held-out error: the honest number), and shows
      the MSE for a few Kalman filter time constants.
